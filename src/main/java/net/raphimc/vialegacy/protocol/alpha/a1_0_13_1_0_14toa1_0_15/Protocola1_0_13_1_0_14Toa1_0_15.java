@@ -36,6 +36,7 @@ import net.raphimc.vialegacy.protocol.release.r1_1tor1_2_1_3.types.Types1_1;
 public class Protocola1_0_13_1_0_14Toa1_0_15 extends StatelessProtocol<ClientboundPacketsa1_0_13, ClientboundPacketsa1_0_15, ServerboundPacketsa1_0_13, ServerboundPacketsa1_0_15> {
 
     private static final int PLAYER_EYE_HEIGHT = Math.round(1.62F * 32F);
+    private static final int PLAYER_ENTITY_ID = -2; // -1 means that the id is not known yet
 
     public Protocola1_0_13_1_0_14Toa1_0_15() {
         super(ClientboundPacketsa1_0_13.class, ClientboundPacketsa1_0_15.class, ServerboundPacketsa1_0_13.class, ServerboundPacketsa1_0_15.class);
@@ -43,6 +44,10 @@ public class Protocola1_0_13_1_0_14Toa1_0_15 extends StatelessProtocol<Clientbou
 
     @Override
     protected void registerPackets() {
+        this.registerClientbound(ClientboundPacketsa1_0_13.LOGIN, wrapper -> {
+            wrapper.read(Types.INT); // Always 0, which is also the id of the first entity in the world
+            wrapper.write(Types.INT, PLAYER_ENTITY_ID); // entity id
+        });
         this.registerClientbound(ClientboundPacketsa1_0_13.PLAYER_POSITION, wrapper -> {
             wrapper.cancel();
             final TeleportStorage teleportStorage = wrapper.user().get(TeleportStorage.class);
