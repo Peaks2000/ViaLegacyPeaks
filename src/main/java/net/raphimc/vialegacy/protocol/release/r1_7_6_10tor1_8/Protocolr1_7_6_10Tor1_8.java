@@ -617,7 +617,7 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     if (tracker.getTrackedEntities().containsKey(entityId)) {
                         tracker.updateEntityData(entityId, entityDataList);
                         Protocolr1_7_6_10Tor1_8.this.entityDataRewriter.transform(wrapper.user(), tracker.getTrackedEntities().get(entityId), entityDataList);
-                        if (entityId == tracker.getPlayerId()) { // 1.7 only knows about the cape, so keep the flags the client told us
+                        if (entityId == tracker.getPlayerId() && tracker.getTrackedEntities().get(entityId) == EntityTypes1_8.EntityType.PLAYER) { // 1.7 only knows about the cape, so keep the flags the client told us
                             for (EntityData entityData : entityDataList) {
                                 if (entityData.id() == EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex()) {
                                     entityData.setValue(tracker.getSkinFlags());
