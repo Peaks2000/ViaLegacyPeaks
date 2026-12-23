@@ -172,6 +172,10 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     setBorder.write(Types.VAR_INT, 0); // warning blocks
                     setBorder.write(Types.VAR_INT, 0); // warning time
                     setBorder.send(Protocolr1_7_6_10Tor1_8.class);
+
+                    if (tracker.getSkinFlags() != 0) { // the client sent its settings before it joined
+                        Protocolr1_7_6_10Tor1_8.this.sendSkinFlags(wrapper.user());
+                    }
                 });
             }
         });
@@ -246,7 +250,7 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_POTION_EFFECT_COLOR.getNewIndex(), EntityDataTypes1_8.INT, 0));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_IS_POTION_EFFECT_AMBIENT.getNewIndex(), EntityDataTypes1_8.BYTE, (byte) 0));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_ARROWS.getNewIndex(), EntityDataTypes1_8.BYTE, (byte) 0));
-                    defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex(), EntityDataTypes1_8.BYTE, (byte) 0));
+                    defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex(), EntityDataTypes1_8.BYTE, entityTracker.getSkinFlags()));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_ABSORPTION_HEARTS.getNewIndex(), EntityDataTypes1_8.FLOAT, 0F));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SCORE.getNewIndex(), EntityDataTypes1_8.INT, 0));
                     final PacketWrapper setEntityData = PacketWrapper.create(ClientboundPackets1_8.SET_ENTITY_DATA, wrapper.user());
@@ -612,6 +616,13 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     if (tracker.getTrackedEntities().containsKey(entityId)) {
                         tracker.updateEntityData(entityId, entityDataList);
                         Protocolr1_7_6_10Tor1_8.this.entityDataRewriter.transform(wrapper.user(), tracker.getTrackedEntities().get(entityId), entityDataList);
+                        if (entityId == tracker.getPlayerId()) { // 1.7 only knows about the cape, so keep the flags the client told us
+                            for (EntityData entityData : entityDataList) {
+                                if (entityData.id() == EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex()) {
+                                    entityData.setValue(tracker.getSkinFlags());
+                                }
+                            }
+                        }
                         if (entityDataList.isEmpty()) {
                             wrapper.cancel();
                         }
@@ -1438,7 +1449,17 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                 map(Types.BYTE); // chat visibility
                 map(Types.BOOLEAN); // enable colors
                 create(Types.BYTE, (byte) 2); // difficulty (unused)
-                map(Types.UNSIGNED_BYTE, Types.BOOLEAN, flags -> (flags & 1) == 1); // skin flags -> show cape
+                handler(wrapper -> {
+                    final short flags = wrapper.read(Types.UNSIGNED_BYTE); // skin flags
+                    wrapper.write(Types.BOOLEAN, (flags & 1) == 1); // show cape
+
+                    // 1.8 servers send the skin flags back to the player
+                    final EntityTracker entityTracker = wrapper.user().get(EntityTracker.class);
+                    entityTracker.setSkinFlags((byte) flags);
+                    if (entityTracker.getPlayerId() != -1) {
+                        Protocolr1_7_6_10Tor1_8.this.sendSkinFlags(wrapper.user());
+                    }
+                });
             }
         });
         this.registerServerbound(ServerboundPackets1_8.CUSTOM_PAYLOAD, new PacketHandlers() {
@@ -1548,6 +1569,16 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
             yOffset = 0.5F / 2F;
         }
         return (int) Math.floor((yPos - yOffset) * 32F);
+    }
+
+    private void sendSkinFlags(final UserConnection user) {
+        final EntityTracker entityTracker = user.get(EntityTracker.class);
+        final List<EntityData> entityDataList = new ArrayList<>();
+        entityDataList.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex(), EntityDataTypes1_8.BYTE, entityTracker.getSkinFlags()));
+        final PacketWrapper setEntityData = PacketWrapper.create(ClientboundPackets1_8.SET_ENTITY_DATA, user);
+        setEntityData.write(Types.VAR_INT, entityTracker.getPlayerId()); // entity id
+        setEntityData.write(Types.ENTITY_DATA_LIST1_8, entityDataList); // entity data
+        setEntityData.send(Protocolr1_7_6_10Tor1_8.class);
     }
 
     @Override
