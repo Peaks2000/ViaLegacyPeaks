@@ -96,7 +96,10 @@ public class Protocolb1_8_0_1tor1_0_0_1 extends StatelessProtocol<ClientboundPac
         this.registerServerbound(ServerboundPackets1_0_0.CHAT, new PacketHandlers() {
             @Override
             public void register() {
-                map(Types1_6_4.STRING, Types1_6_4.STRING, LegacyChatFilter::filterFontChat); // message
+                handler(wrapper -> {
+                    final String message = wrapper.read(Types1_6_4.STRING); // message
+                    wrapper.write(Types1_6_4.STRING, LegacyChatFilter.rewriteChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                });
             }
         });
         this.cancelServerbound(ServerboundPackets1_0_0.CONTAINER_BUTTON_CLICK);

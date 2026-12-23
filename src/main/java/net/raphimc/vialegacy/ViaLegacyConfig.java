@@ -31,6 +31,7 @@ public class ViaLegacyConfig extends Config implements net.raphimc.vialegacy.pla
     private boolean ignoreLongChannelNames;
     private boolean legacySkullLoading;
     private boolean legacySkinLoading;
+    private boolean filterUnsupportedCharacters;
     private boolean soundEmulation;
     private boolean oldBiomes;
     private boolean enableB1_7_3Sprinting;
@@ -53,6 +54,7 @@ public class ViaLegacyConfig extends Config implements net.raphimc.vialegacy.pla
         this.ignoreLongChannelNames = this.getBoolean("ignore-long-1_8-channel-names", true);
         this.legacySkullLoading = this.getBoolean("legacy-skull-loading", false);
         this.legacySkinLoading = this.getBoolean("legacy-skin-loading", false);
+        this.filterUnsupportedCharacters = this.getBoolean("filter-unsupported-characters", true);
         this.soundEmulation = this.getBoolean("sound-emulation", true);
         this.oldBiomes = this.getBoolean("old-biomes", true);
         this.enableB1_7_3Sprinting = this.getBoolean("enable-b1_7_3-sprinting", false);
@@ -89,6 +91,11 @@ public class ViaLegacyConfig extends Config implements net.raphimc.vialegacy.pla
     @Override
     public boolean isLegacySkinLoading() {
         return this.legacySkinLoading;
+    }
+
+    @Override
+    public boolean isFilterUnsupportedCharacters() {
+        return this.filterUnsupportedCharacters;
     }
 
     @Override

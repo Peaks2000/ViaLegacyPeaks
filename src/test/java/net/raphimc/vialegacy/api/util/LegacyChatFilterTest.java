@@ -143,6 +143,23 @@ public class LegacyChatFilterTest {
     }
 
     @Test
+    public void testClassicMessagesKeepTheirLength() {
+        final String message = "x".repeat(300);
+        assertEquals(message, LegacyChatFilter.rewriteChat(message, LegacyProtocolVersion.c0_30cpe, true));
+        assertEquals(message, LegacyChatFilter.rewriteChat(message, LegacyProtocolVersion.c0_28toc0_30, true));
+        assertEquals("x".repeat(100), LegacyChatFilter.rewriteChat(message, LegacyProtocolVersion.a1_0_15, true));
+        assertEquals("*", LegacyChatFilter.rewriteChat("😀", LegacyProtocolVersion.c0_30cpe, true));
+    }
+
+    @Test
+    public void testDisabledCharacterFilterKeepsLengthLimit() {
+        assertEquals("привет 😀", LegacyChatFilter.rewriteChat("привет 😀", BETA_1_7_3, false));
+        assertEquals("x".repeat(100), LegacyChatFilter.rewriteChat("x".repeat(101), BETA_1_7_3, false));
+        assertEquals("привет", LegacyChatFilter.rewriteSignLine("привет", BETA_1_7_3, false));
+        assertEquals("x".repeat(15), LegacyChatFilter.rewriteSignLine("x".repeat(16), BETA_1_7_3, false));
+    }
+
+    @Test
     public void testLegacyChatFilterDelegatesToFontFilter() {
         assertEquals("******", ChatFilter.filter("привет"));
         assertEquals("emoji *", ChatFilter.filter("emoji 😀"));

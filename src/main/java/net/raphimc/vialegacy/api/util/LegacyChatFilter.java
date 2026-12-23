@@ -18,6 +18,7 @@
 package net.raphimc.vialegacy.api.util;
 
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import net.raphimc.vialegacy.ViaLegacy;
 import net.raphimc.vialegacy.api.LegacyProtocolVersion;
 
 /**
@@ -106,6 +107,42 @@ public final class LegacyChatFilter {
      */
     public static boolean usesFontOnlySign(final ProtocolVersion serverVersion) {
         return serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.r1_6_4);
+    }
+
+    /**
+     * Prepares a chat message for the given server version. Unsupported characters are only replaced
+     * if the {@code filter-unsupported-characters} option is enabled. The length limit always applies,
+     * except for classic servers. Those split long messages on their own if they support them.
+     *
+     * @param message the chat message
+     * @param serverVersion the protocol version of the server the message is sent to
+     * @return the chat message to send
+     */
+    public static String rewriteChat(final String message, final ProtocolVersion serverVersion) {
+        return rewriteChat(message, serverVersion, ViaLegacy.getConfig().isFilterUnsupportedCharacters());
+    }
+
+    static String rewriteChat(final String message, final ProtocolVersion serverVersion, final boolean filterCharacters) {
+        if (serverVersion.olderThanOrEqualTo(LegacyProtocolVersion.c0_28toc0_30) || serverVersion.equals(LegacyProtocolVersion.c0_30cpe)) {
+            return filterCharacters ? filterFontCharacters(message) : message;
+        }
+        return filterCharacters ? filterChat(message, serverVersion) : truncate(message, MAX_CHAT_LENGTH);
+    }
+
+    /**
+     * Prepares a sign line for the given server version. Unsupported characters are only replaced if
+     * the {@code filter-unsupported-characters} option is enabled, the length limit always applies.
+     *
+     * @param line the sign line
+     * @param serverVersion the protocol version of the server the sign is placed on
+     * @return the sign line to send
+     */
+    public static String rewriteSignLine(final String line, final ProtocolVersion serverVersion) {
+        return rewriteSignLine(line, serverVersion, ViaLegacy.getConfig().isFilterUnsupportedCharacters());
+    }
+
+    static String rewriteSignLine(final String line, final ProtocolVersion serverVersion, final boolean filterCharacters) {
+        return filterCharacters ? filterSignLine(line, serverVersion) : truncate(line, MAX_SIGN_LINE_LENGTH);
     }
 
     /**

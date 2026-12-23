@@ -1268,7 +1268,7 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
             public void register() {
                 handler(wrapper -> {
                     final String message = wrapper.read(Types.STRING); // message
-                    wrapper.write(Types.STRING, LegacyChatFilter.filterChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                    wrapper.write(Types.STRING, LegacyChatFilter.rewriteChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
                 });
             }
         });
@@ -1427,7 +1427,7 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     for (int i = 0; i < 4; i++) {
                         final JsonElement component = wrapper.read(Types.COMPONENT); // line
                         final String text = TextComponentSerializer.V1_8.deserialize(component).asUnformattedString();
-                        wrapper.write(Types.STRING, LegacyChatFilter.filterSignLine(text, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                        wrapper.write(Types.STRING, LegacyChatFilter.rewriteSignLine(text, wrapper.user().getProtocolInfo().serverProtocolVersion()));
                     }
                 });
             }

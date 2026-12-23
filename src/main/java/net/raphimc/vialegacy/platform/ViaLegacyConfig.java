@@ -29,6 +29,8 @@ public interface ViaLegacyConfig extends Config {
 
     boolean isLegacySkinLoading();
 
+    boolean isFilterUnsupportedCharacters();
+
     boolean isSoundEmulation();
 
     boolean isOldBiomes();

@@ -289,7 +289,10 @@ public class Protocolr1_1Tor1_2_1_3 extends StatelessProtocol<ClientboundPackets
         this.registerServerbound(ServerboundPackets1_2_1.CHAT, new PacketHandlers() {
             @Override
             public void register() {
-                map(Types1_6_4.STRING, Types1_6_4.STRING, message -> LegacyChatFilter.filterChat(message, LegacyProtocolVersion.r1_1)); // message
+                handler(wrapper -> {
+                    final String message = wrapper.read(Types1_6_4.STRING); // message
+                    wrapper.write(Types1_6_4.STRING, LegacyChatFilter.rewriteChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                });
             }
         });
         this.registerServerbound(ServerboundPackets1_2_1.LOGIN, new PacketHandlers() {
