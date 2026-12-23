@@ -174,7 +174,7 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     setBorder.write(Types.VAR_INT, 0); // warning time
                     setBorder.send(Protocolr1_7_6_10Tor1_8.class);
 
-                    if (tracker.getSkinFlags() != 0) { // the client sent its settings before it joined
+                    if (tracker.getSkinFlags() != null) { // the client sent its settings before it joined
                         Protocolr1_7_6_10Tor1_8.this.sendSkinFlags(wrapper.user());
                     }
                 });
@@ -251,7 +251,9 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_POTION_EFFECT_COLOR.getNewIndex(), EntityDataTypes1_8.INT, 0));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_IS_POTION_EFFECT_AMBIENT.getNewIndex(), EntityDataTypes1_8.BYTE, (byte) 0));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.ENTITY_LIVING_ARROWS.getNewIndex(), EntityDataTypes1_8.BYTE, (byte) 0));
-                    defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex(), EntityDataTypes1_8.BYTE, entityTracker.getSkinFlags()));
+                    if (entityTracker.getSkinFlags() != null) {
+                        defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex(), EntityDataTypes1_8.BYTE, entityTracker.getSkinFlags()));
+                    }
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_ABSORPTION_HEARTS.getNewIndex(), EntityDataTypes1_8.FLOAT, 0F));
                     defaultEntityData.add(new EntityData(EntityDataIndex1_7_6.HUMAN_SCORE.getNewIndex(), EntityDataTypes1_8.INT, 0));
                     final PacketWrapper setEntityData = PacketWrapper.create(ClientboundPackets1_8.SET_ENTITY_DATA, wrapper.user());
@@ -618,6 +620,8 @@ public class Protocolr1_7_6_10Tor1_8 extends AbstractProtocol<ClientboundPackets
                         tracker.updateEntityData(entityId, entityDataList);
                         Protocolr1_7_6_10Tor1_8.this.entityDataRewriter.transform(wrapper.user(), tracker.getTrackedEntities().get(entityId), entityDataList);
                         if (entityId == tracker.getPlayerId() && tracker.getTrackedEntities().get(entityId) == EntityTypes1_8.EntityType.PLAYER) { // 1.7 only knows about the cape, so keep the flags the client told us
+                            // If they are not known yet they must not be sent at all, because this packet might arrive after the correct flags
+                            entityDataList.removeIf(entityData -> entityData.id() == EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex() && tracker.getSkinFlags() == null);
                             for (EntityData entityData : entityDataList) {
                                 if (entityData.id() == EntityDataIndex1_7_6.HUMAN_SKIN_FLAGS.getNewIndex()) {
                                     entityData.setValue(tracker.getSkinFlags());
