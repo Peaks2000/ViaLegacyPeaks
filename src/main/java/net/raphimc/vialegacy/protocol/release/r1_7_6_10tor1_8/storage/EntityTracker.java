@@ -40,7 +40,7 @@ public class EntityTracker extends StoredObject {
     private final Int2ObjectMap<HologramPartEntity> virtualHolograms = new Int2ObjectOpenHashMap<>();
 
     private int playerId = -1;
-    private byte skinFlags;
+    private Byte skinFlags;
 
     public EntityTracker(final UserConnection user) {
         super(user);
@@ -55,9 +55,9 @@ public class EntityTracker extends StoredObject {
     }
 
     /**
-     * @return the skin flags of the own player, including the main hand bit ViaVersion adds for left-handed players
+     * @return the skin flags of the own player, including the main hand bit ViaVersion adds for left-handed players, or null if the client hasn't sent them yet
      */
-    public byte getSkinFlags() {
+    public Byte getSkinFlags() {
         return this.skinFlags;
     }
 
