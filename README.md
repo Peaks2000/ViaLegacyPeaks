@@ -1,4 +1,7 @@
-# ViaLegacy
+# ViaLegacyPeaks
+
+A fork of ViaLegacy with older versions such as a1.0.14/13 support!
+
 ViaVersion addon to add support for EVERY Minecraft server version (Classic, Alpha, Beta, Release).
 
 ViaLegacy is not usable by itself as a standalone software, as it is an addon for ViaVersion which adds more protocol translators.
