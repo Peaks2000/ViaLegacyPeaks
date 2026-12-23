@@ -18,17 +18,20 @@
 package net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15;
 
 import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.minecraft.chunks.Chunk;
 import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
 import com.viaversion.viaversion.api.type.Types;
 import net.raphimc.vialegacy.api.protocol.StatelessProtocol;
 import net.raphimc.vialegacy.api.splitter.PreNettySplitter;
 import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.packet.ClientboundPacketsa1_0_13;
 import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.packet.ServerboundPacketsa1_0_13;
-import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.storage.PendingTeleportStorage;
 import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.storage.PlayerEntityStorage;
+import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.storage.TeleportStorage;
+import net.raphimc.vialegacy.protocol.alpha.a1_0_13_1_0_14toa1_0_15.storage.TeleportStorage.Teleport;
 import net.raphimc.vialegacy.protocol.alpha.a1_0_15toa1_0_16_2.packet.ClientboundPacketsa1_0_15;
 import net.raphimc.vialegacy.protocol.alpha.a1_0_15toa1_0_16_2.packet.ServerboundPacketsa1_0_15;
 import net.raphimc.vialegacy.protocol.beta.b1_7_0_3tob1_8_0_1.types.Typesb1_7_0_3;
+import net.raphimc.vialegacy.protocol.release.r1_1tor1_2_1_3.types.Types1_1;
 
 public class Protocola1_0_13_1_0_14Toa1_0_15 extends StatelessProtocol<ClientboundPacketsa1_0_13, ClientboundPacketsa1_0_15, ServerboundPacketsa1_0_13, ServerboundPacketsa1_0_15> {
 
@@ -40,8 +43,66 @@ public class Protocola1_0_13_1_0_14Toa1_0_15 extends StatelessProtocol<Clientbou
 
     @Override
     protected void registerPackets() {
-        this.registerClientbound(ClientboundPacketsa1_0_13.MOVE_PLAYER_POS, this::handleTeleport);
-        this.registerClientbound(ClientboundPacketsa1_0_13.PLAYER_POSITION, this::handleTeleport);
+        this.registerClientbound(ClientboundPacketsa1_0_13.PLAYER_POSITION, wrapper -> {
+            wrapper.cancel();
+            final TeleportStorage teleportStorage = wrapper.user().get(TeleportStorage.class);
+            final Teleport teleport = new Teleport(
+                wrapper.read(Types.DOUBLE), // x
+                wrapper.read(Types.DOUBLE), // stance
+                wrapper.read(Types.DOUBLE), // z
+                wrapper.read(Types.FLOAT), // yaw
+                wrapper.read(Types.FLOAT), // pitch
+                wrapper.read(Types.BOOLEAN) // onGround
+            );
+            teleportStorage.setTeleport(teleport);
+
+            // The server ignores all movement and doesn't send any chunks until it receives the exact same position back.
+            // Normal movement contains the y position of the feet, but here it has to be the unmodified one, which is at the eyes.
+            final PacketWrapper confirmTeleport = PacketWrapper.create(ServerboundPacketsa1_0_13.MOVE_PLAYER_POS_ROT, wrapper.user());
+            confirmTeleport.write(Types.DOUBLE, teleport.x()); // x
+            confirmTeleport.write(Types.DOUBLE, teleport.stance()); // y
+            confirmTeleport.write(Types.DOUBLE, teleport.z()); // z
+            confirmTeleport.write(Types.FLOAT, teleport.yaw()); // yaw
+            confirmTeleport.write(Types.FLOAT, teleport.pitch()); // pitch
+            confirmTeleport.write(Types.BOOLEAN, teleport.onGround()); // onGround
+            confirmTeleport.sendToServer(Protocola1_0_13_1_0_14Toa1_0_15.class);
+
+            // The server now thinks that the feet are where the eyes should be, so correct it before other players can see that.
+            final PacketWrapper movePlayer = PacketWrapper.create(ServerboundPacketsa1_0_13.MOVE_PLAYER_POS, wrapper.user());
+            movePlayer.write(Types.DOUBLE, teleport.x()); // x
+            movePlayer.write(Types.DOUBLE, teleport.stance() - 1.62F); // y
+            movePlayer.write(Types.DOUBLE, teleport.z()); // z
+            movePlayer.write(Types.BOOLEAN, teleport.onGround()); // onGround
+            movePlayer.sendToServer(Protocola1_0_13_1_0_14Toa1_0_15.class);
+
+            this.sendReadyTeleport(wrapper.user());
+        });
+        this.registerClientbound(ClientboundPacketsa1_0_13.PRE_CHUNK, wrapper -> {
+            final int chunkX = wrapper.passthrough(Types.INT); // chunkX
+            final int chunkZ = wrapper.passthrough(Types.INT); // chunkZ
+            final boolean load = wrapper.passthrough(Types.BOOLEAN); // load
+
+            final TeleportStorage teleportStorage = wrapper.user().get(TeleportStorage.class);
+            if (!load) {
+                teleportStorage.unloadChunk(chunkX, chunkZ);
+            } else if (teleportStorage.isWaitingForChunk(chunkX, chunkZ)) {
+                // The server sends the closest missing chunk each time it receives a movement packet
+                final PacketWrapper movePlayer = PacketWrapper.create(ServerboundPacketsa1_0_13.MOVE_PLAYER_STATUS_ONLY, wrapper.user());
+                movePlayer.write(Types.BOOLEAN, false); // onGround
+                movePlayer.sendToServer(Protocola1_0_13_1_0_14Toa1_0_15.class);
+            }
+        });
+        this.registerClientbound(ClientboundPacketsa1_0_13.LEVEL_CHUNK, wrapper -> {
+            final Chunk chunk = wrapper.passthrough(Types1_1.CHUNK); // chunk
+            if (!chunk.isFullChunk()) {
+                return;
+            }
+
+            wrapper.user().get(TeleportStorage.class).loadChunk(chunk.getX(), chunk.getZ());
+            wrapper.send(Protocola1_0_13_1_0_14Toa1_0_15.class);
+            wrapper.cancel();
+            this.sendReadyTeleport(wrapper.user());
+        });
         this.registerClientbound(ClientboundPacketsa1_0_13.ADD_PLAYER, wrapper -> {
             final int entityId = wrapper.passthrough(Types.INT); // entity id
             wrapper.passthrough(Typesb1_7_0_3.STRING); // name
@@ -67,36 +128,39 @@ public class Protocola1_0_13_1_0_14Toa1_0_15 extends StatelessProtocol<Clientbou
         this.cancelServerbound(ServerboundPacketsa1_0_15.SWING);
     }
 
-    private void handleTeleport(final PacketWrapper wrapper) {
-        final double x = wrapper.passthrough(Types.DOUBLE); // x
-        final double stance = wrapper.passthrough(Types.DOUBLE); // stance
-        wrapper.write(Types.DOUBLE, stance - 1.62F); // y
-        final double z = wrapper.passthrough(Types.DOUBLE); // z
-
-        wrapper.user().get(PendingTeleportStorage.class).set(x, stance, z);
-    }
-
     private void handleMovement(final PacketWrapper wrapper) {
         final double x = wrapper.passthrough(Types.DOUBLE); // x
         final double y = wrapper.passthrough(Types.DOUBLE); // y
         wrapper.read(Types.DOUBLE); // stance
         final double z = wrapper.passthrough(Types.DOUBLE); // z
 
-        // The client sends the y position of its feet, except for confirming a teleport, where it sends back the unmodified position from the server.
-        // The server ignores all movement until it receives that exact position.
-        final PendingTeleportStorage pendingTeleport = wrapper.user().get(PendingTeleportStorage.class);
-        if (pendingTeleport.confirm(x, y + 1.62F, z)) {
-            wrapper.set(Types.DOUBLE, 0, pendingTeleport.getX());
-            wrapper.set(Types.DOUBLE, 1, pendingTeleport.getStance());
-            wrapper.set(Types.DOUBLE, 2, pendingTeleport.getZ());
+        if (!wrapper.user().get(TeleportStorage.class).canMove(x, y + 1.62F, z)) {
+            wrapper.cancel(); // Sent before the client received the teleport
         }
+    }
+
+    private void sendReadyTeleport(final UserConnection user) {
+        final Teleport teleport = user.get(TeleportStorage.class).pollReadyTeleport();
+        if (teleport == null) {
+            return;
+        }
+
+        final PacketWrapper playerPosition = PacketWrapper.create(ClientboundPacketsa1_0_15.PLAYER_POSITION, user);
+        playerPosition.write(Types.DOUBLE, teleport.x()); // x
+        playerPosition.write(Types.DOUBLE, teleport.stance()); // stance
+        playerPosition.write(Types.DOUBLE, teleport.stance() - 1.62F); // y
+        playerPosition.write(Types.DOUBLE, teleport.z()); // z
+        playerPosition.write(Types.FLOAT, teleport.yaw()); // yaw
+        playerPosition.write(Types.FLOAT, teleport.pitch()); // pitch
+        playerPosition.write(Types.BOOLEAN, teleport.onGround()); // onGround
+        playerPosition.send(Protocola1_0_13_1_0_14Toa1_0_15.class);
     }
 
     @Override
     public void init(final UserConnection userConnection) {
         userConnection.put(new PreNettySplitter(Protocola1_0_13_1_0_14Toa1_0_15.class, ClientboundPacketsa1_0_13::getPacket));
 
-        userConnection.put(new PendingTeleportStorage());
+        userConnection.put(new TeleportStorage());
         userConnection.put(new PlayerEntityStorage());
     }
 
