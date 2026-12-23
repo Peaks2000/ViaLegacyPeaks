@@ -22,9 +22,9 @@ import com.viaversion.viaversion.api.protocol.remapper.PacketHandlers;
 import com.viaversion.viaversion.api.type.Types;
 import net.raphimc.vialegacy.api.protocol.StatelessProtocol;
 import net.raphimc.vialegacy.api.splitter.PreNettySplitter;
+import net.raphimc.vialegacy.api.util.LegacyChatFilter;
 import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.packet.ClientboundPackets1_0_0;
 import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.packet.ServerboundPackets1_0_0;
-import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.rewriter.ChatFilter;
 import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.rewriter.ItemRewriter;
 import net.raphimc.vialegacy.protocol.release.r1_1tor1_2_1_3.packet.ClientboundPackets1_1;
 import net.raphimc.vialegacy.protocol.release.r1_1tor1_2_1_3.packet.ServerboundPackets1_1;
@@ -60,7 +60,10 @@ public class Protocolr1_0_0_1Tor1_1 extends StatelessProtocol<ClientboundPackets
         this.registerServerbound(ServerboundPackets1_1.CHAT, new PacketHandlers() {
             @Override
             public void register() {
-                map(Types1_6_4.STRING, Types1_6_4.STRING, ChatFilter::filter); // message
+                handler(wrapper -> {
+                    final String message = wrapper.read(Types1_6_4.STRING); // message
+                    wrapper.write(Types1_6_4.STRING, LegacyChatFilter.rewriteChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                });
             }
         });
         this.registerServerbound(ServerboundPackets1_1.RESPAWN, new PacketHandlers() {

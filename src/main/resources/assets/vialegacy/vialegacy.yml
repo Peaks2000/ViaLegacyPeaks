@@ -12,6 +12,10 @@ legacy-skull-loading: false
 # Load <= 1.6.4 skins. (Adds max 500ms delay to player spawn packets)
 legacy-skin-loading: false
 #
+# Replace characters in chat messages and on signs which vanilla <= 1.7.10 servers do not support.
+# Vanilla servers kick the player for them. Only disable this for servers which were modified to support them.
+filter-unsupported-characters: true
+#
 # Emulate sounds for <= 1.2.5
 sound-emulation: true
 #

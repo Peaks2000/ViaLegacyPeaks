@@ -24,6 +24,7 @@ import com.viaversion.viaversion.api.protocol.remapper.PacketHandlers;
 import com.viaversion.viaversion.api.type.Types;
 import net.raphimc.vialegacy.api.protocol.StatelessProtocol;
 import net.raphimc.vialegacy.api.splitter.PreNettySplitter;
+import net.raphimc.vialegacy.api.util.LegacyChatFilter;
 import net.raphimc.vialegacy.protocol.beta.b1_8_0_1tor1_0_0_1.packet.ClientboundPacketsb1_8;
 import net.raphimc.vialegacy.protocol.beta.b1_8_0_1tor1_0_0_1.packet.ServerboundPacketsb1_8;
 import net.raphimc.vialegacy.protocol.beta.b1_8_0_1tor1_0_0_1.rewriter.ItemRewriter;
@@ -33,6 +34,7 @@ import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.packet.ClientboundP
 import net.raphimc.vialegacy.protocol.release.r1_0_0_1tor1_1.packet.ServerboundPackets1_0_0;
 import net.raphimc.vialegacy.protocol.release.r1_2_4_5tor1_3_1_2.types.Types1_2_4;
 import net.raphimc.vialegacy.protocol.release.r1_4_2tor1_4_4_5.types.Types1_4_2;
+import net.raphimc.vialegacy.protocol.release.r1_6_4tor1_7_2_5.types.Types1_6_4;
 import net.raphimc.vialegacy.protocol.release.r1_7_6_10tor1_8.types.Types1_7_6;
 
 public class Protocolb1_8_0_1tor1_0_0_1 extends StatelessProtocol<ClientboundPacketsb1_8, ClientboundPackets1_0_0, ServerboundPacketsb1_8, ServerboundPackets1_0_0> {
@@ -89,6 +91,15 @@ public class Protocolb1_8_0_1tor1_0_0_1 extends StatelessProtocol<ClientboundPac
                 map(Types.SHORT); // action
                 map(Types.BYTE); // mode
                 map(Types1_2_4.NBT_ITEM, Types1_4_2.NBTLESS_ITEM); // item
+            }
+        });
+        this.registerServerbound(ServerboundPackets1_0_0.CHAT, new PacketHandlers() {
+            @Override
+            public void register() {
+                handler(wrapper -> {
+                    final String message = wrapper.read(Types1_6_4.STRING); // message
+                    wrapper.write(Types1_6_4.STRING, LegacyChatFilter.rewriteChat(message, wrapper.user().getProtocolInfo().serverProtocolVersion()));
+                });
             }
         });
         this.cancelServerbound(ServerboundPackets1_0_0.CONTAINER_BUTTON_CLICK);
