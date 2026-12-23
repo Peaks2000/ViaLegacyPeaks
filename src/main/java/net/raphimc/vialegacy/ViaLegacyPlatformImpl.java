@@ -30,13 +30,14 @@ public class ViaLegacyPlatformImpl implements ViaLegacyPlatform {
 
     public ViaLegacyPlatformImpl() {
         this.logger = Via.getPlatform().createLogger("ViaLegacy");
-        this.init(new File(this.getDataFolder(), "vialegacy.yml"));
+        // ViaVersion caches missing paths during its first supported-version scan.
+        // Apply the legacy limits before that scan, including when Classic is the lowest version.
+        final ProtocolManagerImpl protocolManager = (ProtocolManagerImpl) Via.getManager().getProtocolManager();
+        protocolManager.setMaxProtocolPathSize(Integer.MAX_VALUE);
+        protocolManager.setMaxPathDeltaIncrease(-1);
 
-        Via.getManager().addPostEnableListener(() -> {
-            Via.getManager().getProtocolManager().setMaxProtocolPathSize(Integer.MAX_VALUE);
-            Via.getManager().getProtocolManager().setMaxPathDeltaIncrease(-1);
-            ((ProtocolManagerImpl) Via.getManager().getProtocolManager()).refreshVersions();
-        });
+        this.init(new File(this.getDataFolder(), "vialegacy.yml"));
+        Via.getManager().addPostEnableListener(protocolManager::refreshVersions);
     }
 
     @Override
