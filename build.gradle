@@ -27,6 +27,7 @@ dependencies {
 
     testImplementation "com.viaversion:viaversion-common:5.13.0"
     testImplementation "com.google.guava:guava:33.7.2-jre"
+    testImplementation "io.netty:netty-handler:4.2.19.Final"
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 
